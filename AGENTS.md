@@ -623,8 +623,8 @@ if_missing = "error"
 env = "exec"
 
 [providers]
-keychain = { type = "keychain", service = "rust-pre-public-lib-template" }
-pass = { type = "password-store", prefix = "rust-pre-public-lib-template/" }
+keychain = { type = "keychain", service = "alchemy-com-api" }
+pass = { type = "password-store", prefix = "alchemy-com-api/" }
 age = { type = "age", recipients = [
     "age1sf4r4amev2svqr6llwg8hgtz9n7p5qdh7hh0mavcshzfrmgfduksnq3hql",
     "age1605gsnxpe536sprwccyumq74veg0g80u55n8ggems0t8deau6qdsfnq3m3"
@@ -641,7 +641,7 @@ resolver = "3"
 version = "0.1.0"
 edition = "2024"
 rust-version = "1.93.1"
-repository = "https://github.com/DenisGorbachev/rust-pre-public-lib-template"
+repository = "https://github.com/DenisGorbachev/alchemy-com-api"
 keywords = []
 categories = []
 exclude = [
@@ -671,8 +671,8 @@ exclude = [
 ]
 
 [workspace.metadata.details]
-name = "rust-pre-public-lib-template"
-title = "Rust pre-public lib template"
+name = "alchemy-com-api"
+title = ""
 readme = { generate = false }
 
 [workspace.lints.rust]
@@ -688,18 +688,17 @@ absolute_paths = "deny"
 arithmetic_side_effects = "deny"
 
 [package]
-name = "rust-pre-public-lib-template"
+name = "alchemy-com-api"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
-description = "A template for creating Rust pre-public libs."
 repository.workspace = true
 keywords.workspace = true
 categories.workspace = true
 exclude.workspace = true
 
 [package.metadata.details]
-title = "Rust pre-public lib template"
+title = ""
 
 [lints]
 workspace = true
