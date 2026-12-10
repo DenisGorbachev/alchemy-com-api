@@ -7,6 +7,8 @@ Alchemy API client.
 - Must limit requests by compute units.
 - Must retry rate-limited requests.
 - Must return API data unconverted (callers convert it).
+- Must yield every fetched page.
+- Must return an error instead of requesting a repeated page key.
 - Must have requests:
   - JSON-RPC call with caller-supplied method, params, result type.
   - `alchemy_getAssetTransfers` (typed, paginated).

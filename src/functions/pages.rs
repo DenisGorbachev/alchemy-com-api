@@ -13,22 +13,19 @@ where
     E: Error,
     Fut: Future<Output = (Req, Result<Res, E>)>,
 {
-    let seen = request
-        .page_key()
-        .map(ToOwned::to_owned)
-        .into_iter()
-        .collect::<BTreeSet<_>>();
-    stream::try_unfold(Some((request, fetch, seen)), async |state| {
+    stream::try_unfold(Some((request, fetch, BTreeSet::<String>::new())), async |state| {
         use PagesError::*;
         let Some((request, mut fetch, mut seen)) = state else {
             return Ok(None);
         };
+        let is_repeated = request
+            .page_key()
+            .is_some_and(|page_key| !seen.insert(page_key.to_owned()));
+        handle_bool!(is_repeated, PageKeyInvalid, request);
         let (mut request, result) = fetch(request).await;
         let response = handle!(result, FetchFailed, request);
         let state = match response.page_key() {
             Some(page_key) if !page_key.is_empty() => {
-                let is_new = seen.insert(page_key.to_owned());
-                handle_bool!(!is_new, PageKeyInvalid, page_key: page_key.to_owned());
                 request.set_page_key(page_key.to_owned());
                 Some((request, fetch, seen))
             }
@@ -42,6 +39,6 @@ where
 pub enum PagesError<Req: Debug, E: Error> {
     #[error("failed to fetch a page")]
     FetchFailed { source: E, request: Req },
-    #[error("response repeats page key '{page_key}'")]
-    PageKeyInvalid { page_key: String },
+    #[error("response repeats a page key")]
+    PageKeyInvalid { request: Req },
 }
