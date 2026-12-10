@@ -36,7 +36,7 @@ exclude = [
 
 [workspace.metadata.details]
 name = "alchemy-com-api"
-title = ""
+title = "API client for alchemy.com"
 readme = { generate = false }
 
 [workspace.lints.rust]
@@ -56,13 +56,37 @@ name = "alchemy-com-api"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
+description = "An API client for alchemy.com."
 repository.workspace = true
 keywords.workspace = true
 categories.workspace = true
 exclude.workspace = true
 
 [package.metadata.details]
-title = ""
+title = "API client for alchemy.com"
+profiles = ["api-client"]
 
 [lints]
 workspace = true
+
+[dependencies]
+alloy-eips = { version = "2", default-features = false, features = ["serde"] }
+alloy-primitives = { version = "1", features = ["serde"] }
+derive-new = "0.7"
+derive_more = { version = "2", default-features = false, features = ["display", "from", "into"] }
+errgonomic = "0.6"
+fastrand = "2"
+futures = "0.3"
+governor = "0.10"
+reqwest = { version = "0.13", features = ["json"] }
+rust_decimal = "1"
+secrecy = "0.10"
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1.0.29", features = ["raw_value"] }
+serde_with = "3"
+solana-address = { version = "2", default-features = false, features = ["copy", "decode"] }
+thiserror = "2"
+time = { version = "0.3", features = ["formatting", "parsing", "serde"] }
+tokio = { version = "1", features = ["time"] }
+url = { version = "2", features = ["serde"] }
+url-macro = "0.2"
