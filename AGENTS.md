@@ -1458,6 +1458,10 @@ quiet = true
 if_missing = "error"
 env = "exec"
 
+[profiles.prod]
+
+[profiles.test]
+
 [providers]
 keychain = { type = "keychain", service = "alchemy-com-api" }
 pass = { type = "password-store", prefix = "alchemy-com-api/" }
