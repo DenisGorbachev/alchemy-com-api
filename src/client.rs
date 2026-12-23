@@ -43,7 +43,7 @@ impl Client {
         Ok(url)
     }
 
-    pub async fn send(&self, compute_units: ComputeUnits, request: Request) -> Result<Response, ClientSendError> {
+    pub async fn send(&self, compute_units: ComputeUnits, request: &Request) -> Result<Response, ClientSendError> {
         use ClientSendError::*;
         let mut retries = 0u32;
         loop {
@@ -66,7 +66,7 @@ impl Client {
         }
     }
 
-    pub async fn text(&self, compute_units: ComputeUnits, request: Request) -> Result<(StatusCode, String), ClientTextError> {
+    pub async fn text(&self, compute_units: ComputeUnits, request: &Request) -> Result<(StatusCode, String), ClientTextError> {
         use ClientTextError::*;
         let response = handle!(self.send(compute_units, request).await, SendFailed);
         let status = response.status();
@@ -76,7 +76,7 @@ impl Client {
 
     pub async fn rpc<P, R>(&self, network: &Network, method: &RpcMethod<'_>, params: &P) -> Result<R, ClientRpcError>
     where
-        P: Serialize + Clone,
+        P: Serialize,
         R: DeserializeOwned,
     {
         use ClientRpcError::*;
@@ -85,12 +85,12 @@ impl Client {
             jsonrpc: Cow::Borrowed("2.0"),
             id: Cow::Owned(1),
             method: Cow::Borrowed(method.name.as_ref()),
-            params: Cow::Borrowed(params),
+            params: Cow::Borrowed(&params),
         };
         let request = handle!(self.inner.post(url).json(&payload).build(), BuildFailed);
-        let (status, body) = handle!(self.text(method.compute_units, request).await, TextFailed);
+        let (status, body) = handle!(self.text(method.compute_units, &request).await, TextFailed);
         let mut response = handle!(serde_json::from_str::<RpcResponse>(&body), ResponseFromStrFailed, status, body);
-        handle_opt_take!(response.error, ResponseInvalid, error);
+        handle_opt_take!(response.error, ResponseInvalid, error, status);
         handle_bool!(!status.is_success(), StatusInvalid, status, body);
         let result = handle_opt!(response.result, ResultNotFound, body);
         let result = result.as_deref().map_or("null", RawValue::get);
@@ -119,7 +119,7 @@ impl Client {
         use ClientTokensByAddressError::*;
         let url = handle!(self.url("api", "/data/v1/assets/tokens/by-address"), UrlFailed);
         let request = handle!(self.inner.post(url).json(request).build(), BuildFailed);
-        let (status, body) = handle!(self.text(ComputeUnits(NonZeroU32::MIN), request).await, TextFailed);
+        let (status, body) = handle!(self.text(ComputeUnits(NonZeroU32::MIN), &request).await, TextFailed);
         handle_bool!(!status.is_success(), StatusInvalid, status, body);
         let response = handle!(serde_json::from_str::<TokensByAddressResponse>(&body), ResponseFromStrFailed, body);
         Ok(response)
@@ -157,7 +157,7 @@ impl TryFrom<Key> for Client {
             .default_headers(headers)
             .timeout(Duration::from_secs(30))
             .https_only(true);
-        let inner = handle!(builder.build(), BuildFailed);
+        let inner = handle!(builder.build(), BuildFailed, key);
         Ok(Self::from(inner))
     }
 }
@@ -173,7 +173,7 @@ pub enum TryFromKeyForClientError {
     #[error("failed to convert key into an authorization header value")]
     HeaderValueTryFromFailed { source: InvalidHeaderValue, key: Key },
     #[error("failed to build HTTP client")]
-    BuildFailed { source: HttpError },
+    BuildFailed { source: HttpError, key: Key },
 }
 
 #[derive(Error, Debug)]
@@ -216,8 +216,8 @@ pub enum ClientRpcError {
     TextFailed { source: ClientTextError },
     #[error("failed to parse JSON-RPC response with status {status}")]
     ResponseFromStrFailed { source: JsonError, status: StatusCode, body: String },
-    #[error("JSON-RPC error {code}: '{message}'", code = error.code, message = error.message)]
-    ResponseInvalid { error: RpcErrorObject },
+    #[error("JSON-RPC error {code} with status {status}: '{message}'", code = error.code, message = error.message)]
+    ResponseInvalid { error: RpcErrorObject, status: StatusCode },
     #[error("JSON-RPC response has status {status}")]
     StatusInvalid { status: StatusCode, body: String },
     #[error("JSON-RPC response has neither result nor error")]
